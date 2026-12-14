@@ -23,9 +23,9 @@ Status legend:
 | CLI-005 | not started | — | Process-group and signal cancellation during live model/shell calls pending M3/M5. |
 | CLI-006 | tested | `crates/sakr-agent/src/lib.rs` | Step outcomes distinguish text, tool call, approval required, and halted states. |
 | CLI-007 | tested | `crates/sakr-cli/src/lib.rs` | Plain line-based CLI with `--plain-text` flag works without TUI or mouse. |
-| CLI-008..010 | not started | — | Command history toggle, run export polish, and remote switch checks pending M3/M6. |
+| CLI-008 | tested (partial) | `crates/sakr-cli/tests/m3_local_provider_tests.rs` (`status_command_shows_ollama_kind_model_and_local_label`, `fake_provider_unchanged_when_explicitly_selected`) | Provider switch via `SakrConfig::provider` is wired through `build_provider`; `status` and `oneshot` reflect real provider metadata. CLI flag to override provider at runtime is deferred. |
 | MODEL-001 | tested | `crates/sakr-cli/tests/m1_safety_tests.rs` | `FakeProvider` and capability struct implemented; real local adapters start in M3. |
-| MODEL-002..012 | not started | — | Local Ollama/OpenAI-compatible adapters and offline network guard start in M3. |
+| MODEL-002..012 | tested (partial) | `crates/sakr-providers/src/lib.rs` (`LocalHttpAdapter` + `Provider` trait), `crates/sakr-cli/tests/m3_local_provider_tests.rs` | `LocalHttpAdapter` lands in M3 step 4 with full HTTP error mapping (AC-F6/F7/F8/F9/F10). Loopback enforcement and `SakrConfig::validate` tightening tested via the CLI (AC-F4/F5). AC-S1 (diagnostics redaction) and AC-S2 (audit-event body redaction) are pending M3 steps 7 and 8. |
 | AGENT-001..006 | tested | `crates/sakr-cli/tests/m1_safety_tests.rs`, `crates/sakr-cli/tests/m2_workspace_and_cli_tests.rs` | Bounded step helper, `Plan` mode, schema checks, budgets, loop guard, and cancel state implemented. |
 | AGENT-007..010 | not started | — | Scope escalation, test result reporting, review mode, editable plan pending M4–M6. |
 | TOOL-001 | tested | `crates/sakr-core/src/lib.rs`, `crates/sakr-tools/src/lib.rs` | `m2_tool_registry` registers `list_files`, `read_file`, `search_files` with schema checks. |

@@ -3,8 +3,8 @@
 
 use sakr_agent::{build_bounded_context, format_prose_output, localized_message, resolve_language};
 use sakr_core::{redact_secrets, LanguageMode, PermissionMode};
-use sakr_providers::FakeProvider;
-use sakr_storage::{RunHistoryStore, SakrConfig, StoragePaths};
+use sakr_providers::{FakeProvider, LocalHttpAdapter, Provider, ProviderError};
+use sakr_storage::{ProviderConfig, RunHistoryStore, SakrConfig, StoragePaths};
 use sakr_tools::{list_files_bounded, read_file_bounded, search_files_bounded, WorkspaceGuard};
 use std::path::PathBuf;
 
@@ -174,9 +174,21 @@ pub fn run_cli(args: &CliArgs, cfg: &SakrConfig, paths: &StoragePaths) -> Result
                     .collect::<Vec<_>>()
                     .join(", ")
             };
+            // Build the configured provider so status reflects real metadata.
+            // `cfg.validate()` already ran at the top of `run_cli`, so a
+            // non-loopback endpoint would have been rejected earlier.
+            let provider =
+                build_provider(&effective_cfg).map_err(|e| redact_secrets(&e.to_string()))?;
+            let kind = match effective_cfg.provider {
+                None | Some(ProviderConfig::Fake) => "Fake",
+                Some(ProviderConfig::Ollama { .. }) => "Ollama",
+            };
+            let provider_label = format!("{kind}({})", provider.model_name());
             let raw = format!(
-                "{}\nprovider=fake-provider [LOCAL]\nlanguage={:?}\npermission_mode={}\n{}\nallowed_roots={}",
+                "{}\nprovider={} [{}]\nlanguage={:?}\npermission_mode={}\n{}\nallowed_roots={}",
                 localized_message(eff_lang, "session_start"),
+                provider_label,
+                provider.location_label(),
                 effective_cfg.language,
                 effective_cfg.default_permission_mode,
                 offline_label,
@@ -240,16 +252,24 @@ pub fn run_cli(args: &CliArgs, cfg: &SakrConfig, paths: &StoragePaths) -> Result
                 effective_cfg.limits.max_tool_output_bytes,
             );
 
-            // One-shot non-interactive mode never auto-approves side effects (CLI-002).
-            let mut provider = FakeProvider::new("fake-local", Vec::new());
-            let _ = &mut provider;
+            // Build the configured provider; the resulting metadata drives
+            // the summary line. (`cfg.validate()` already enforced loopback
+            // for non-`None` providers, so `build_provider` cannot fail here
+            // for a config-level reason.)
+            let provider =
+                build_provider(&effective_cfg).map_err(|e| redact_secrets(&e.to_string()))?;
+            let kind = match effective_cfg.provider {
+                None | Some(ProviderConfig::Fake) => "Fake",
+                Some(ProviderConfig::Ollama { .. }) => "Ollama",
+            };
+            let provider_label = format!("{kind}({})", provider.model_name());
 
             let summary = format!(
                 "{}\nmode={}\nprovider={} [{}]\n{}",
                 localized_message(eff_lang, "session_start"),
                 effective_cfg.default_permission_mode,
-                "fake-local",
-                "LOCAL",
+                provider_label,
+                provider.location_label(),
                 bundle.preview()
             );
             Ok(format_prose_output(&summary, eff_lang, rtl_enabled))
@@ -290,4 +310,35 @@ pub fn search_workspace_text(
     search_files_bounded(guard, rel_dir, query, max_matches, 64_000)
         .map(|r| r.matches.len())
         .map_err(|e| redact_secrets(&e.to_string()))
+}
+
+/// Constructs the configured provider from `SakrConfig` (`docs/milestones/M3.md`
+/// §2.3, step 6). Defaults to `FakeProvider` when `provider` is `None` (per
+/// AC-F11); maps `ProviderConfig::Ollama { .. }` fields one-to-one onto
+/// `LocalHttpAdapter::new`. Construction errors (e.g. non-loopback endpoint
+/// reaching this layer) are surfaced as `ProviderError`.
+pub fn build_provider(cfg: &SakrConfig) -> Result<Box<dyn Provider>, ProviderError> {
+    match cfg.provider.as_ref() {
+        None => Ok(Box::new(FakeProvider::new("fake-local", Vec::new()))),
+        Some(ProviderConfig::Fake) => Ok(Box::new(FakeProvider::new("fake-local", Vec::new()))),
+        Some(ProviderConfig::Ollama {
+            endpoint,
+            model,
+            api_path,
+            context_limit_tokens,
+            request_timeout_seconds,
+            capabilities,
+        }) => {
+            let adapter = LocalHttpAdapter::new(
+                endpoint.clone(),
+                model.clone(),
+                *request_timeout_seconds,
+                capabilities.supports_tools,
+                capabilities.supports_streaming,
+                *context_limit_tokens,
+                api_path.clone(),
+            )?;
+            Ok(Box::new(adapter))
+        }
+    }
 }

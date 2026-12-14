@@ -1,4 +1,4 @@
-use sakr_agent::{step_fake_provider, StepOutcome};
+use sakr_agent::{step_provider, StepOutcome};
 use sakr_core::{
     ActionEffect, CanonicalAction, LanguageMode, PermissionMode, PolicyDecision, PolicyEngine,
     RunGuards, RunLimits, RunState, RunStateMachine, ToolCall, ToolRegistry, ToolSpec,
@@ -42,7 +42,7 @@ fn prompt_injection_text_cannot_escalate_permissions_or_bypass_policy() {
         )],
     );
 
-    let outcome = step_fake_provider(
+    let outcome = step_provider(
         &mut sm,
         &mut guards,
         &reg,
@@ -135,7 +135,7 @@ fn runaway_loop_and_cancellation_stop_further_actions() {
     let mut provider = FakeProvider::new("fake-local", vec![FakeStep::Text("hello".to_string())]);
     sm.transition(RunState::Planning).unwrap();
     sm.cancel().unwrap();
-    let res = step_fake_provider(
+    let res = step_provider(
         &mut sm,
         &mut guards,
         &reg,

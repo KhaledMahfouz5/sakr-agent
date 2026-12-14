@@ -20,12 +20,60 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
 # Run the CLI in one-shot mode
-cargo run -p sakr-cli --release -- oneshot \
+cargo run --release --bin sakr-cli -- oneshot \
     --workspace ./crates \
     --prompt "summarize the workspace tools crate"
 ```
 
 The pinned toolchain is `1.100.1`; `rust-toolchain.toml` makes that automatic.
+
+---
+
+## Try it
+
+The fastest way to exercise the agent today:
+
+```bash
+# 1. Build a release binary
+cargo build --release
+
+# 2. Default status (FakeProvider, default config, no network)
+./target/release/sakr-cli status
+
+# 3. Set up a throwaway workspace
+mkdir -p /tmp/sakr-ws
+echo 'fn main() { println!("hi"); }' > /tmp/sakr-ws/main.rs
+echo 'Be terse. Do not leak secrets.' > /tmp/sakr-ws/SAKR.md
+
+# 4. One-shot with bounded context assembly
+./target/release/sakr-cli oneshot \
+    --workspace /tmp/sakr-ws \
+    --prompt "summarize main.rs and quote SAKR.md"
+
+# 5. Validate the default config
+./target/release/sakr-cli validate-config
+
+# 6. Diagnostic snapshot (no request bodies, no endpoints)
+./target/release/sakr-cli diagnostics
+
+# 7. History (empty until you've actually run something)
+./target/release/sakr-cli history
+```
+
+**What you'll see:**
+- `status` and `oneshot` print `provider=Fake(fake-local) [LOCAL]` — the default `FakeProvider` per AC-F11.
+- `oneshot` builds a `ContextBundle` (harness policy + your prompt + `SAKR.md`/`AGENTS.md` if present) and prints a preview; it does **not** call the model — that's the orchestrator surface, wired in M5+.
+- `diagnostics` runs `redact_secrets` over a config snapshot.
+
+**What requires more wiring (planned for step 9):** TOML config loading. Right now the binary constructs `SakrConfig::default()`, so the Ollama branch isn't reachable through `./target/release/sakr-cli` — it is, however, fully tested in the integration suite:
+
+```bash
+cargo test --test m3_local_provider_tests -p sakr-cli
+# 6 tests, all pass — exercises Fake/Ollama dispatch, status label,
+# non-loopback rejection at validation.
+```
+
+For a hands-on walkthrough (provider configs, workspace layouts, what each command actually does), see [`docs/usage-guide.md`](./docs/usage-guide.md).
 
 ---
 

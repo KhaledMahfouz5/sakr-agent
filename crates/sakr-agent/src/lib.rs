@@ -6,7 +6,7 @@ use sakr_core::{
     CanonicalAction, CoreError, LanguageMode, PolicyDecision, PolicyEngine, RunGuards, RunState,
     RunStateMachine, ToolCall, ToolRegistry, TrustLevel,
 };
-use sakr_providers::{FakeProvider, ModelTurnOutput, ProviderError};
+use sakr_providers::{ModelTurnOutput, Provider, ProviderError};
 use sakr_tools::{read_file_bounded, search_files_bounded, WorkspaceGuard};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -49,12 +49,15 @@ pub enum StepOutcome {
 }
 
 /// Runs a bounded step using `RunStateMachine`, `RunGuards`, `ToolRegistry`, and `PolicyEngine`.
-pub fn step_fake_provider(
+///
+/// Generic over the [`Provider`] trait so the same orchestrator drives both the
+/// in-process `FakeProvider` and the real `LocalHttpAdapter` (`docs/milestones/M3.md` §2.3).
+pub fn step_provider<P: Provider>(
     sm: &mut RunStateMachine,
     guards: &mut RunGuards,
     registry: &ToolRegistry,
     policy: &mut PolicyEngine,
-    provider: &mut FakeProvider,
+    provider: &mut P,
     elapsed_seconds: u64,
     action_builder: impl FnOnce(&ToolCall) -> CanonicalAction,
 ) -> Result<StepOutcome, OrchestratorError> {
