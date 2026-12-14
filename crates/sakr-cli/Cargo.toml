@@ -1,0 +1,17 @@
+[package]
+name = "sakr-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sakr-agent = { path = "../sakr-agent" }
+sakr-core = { path = "../sakr-core" }
+sakr-providers = { path = "../sakr-providers" }
+sakr-storage = { path = "../sakr-storage" }
+sakr-tools = { path = "../sakr-tools" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

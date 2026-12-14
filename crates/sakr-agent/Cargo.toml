@@ -1,0 +1,15 @@
+[package]
+name = "sakr-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sakr-core = { path = "../sakr-core" }
+sakr-providers = { path = "../sakr-providers" }
+sakr-tools = { path = "../sakr-tools" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

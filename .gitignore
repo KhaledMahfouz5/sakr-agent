@@ -1,0 +1,27 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+**/*.pdb
+
+# Cargo lock is committed on purpose for binaries — see README §Project layout.
+
+# Editor / IDE / OS noise
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Pi-specific tooling (points at user-local paths, not portable)
+/.pi/
+
+# Local logs / scratch
+*.log
+/tmp/
+
+# Vendored from outside but now first-class project files (committed):
+#   AGENTS.md
+#   CLAUDE.md
+#   SAKR.md
